@@ -116,6 +116,7 @@ static uint32_t n_extcalls;
 
 extern const uint8_t scratch_regs[];
 extern const uint8_t callee_regs[];
+extern const size_t callee_regs_len;
 extern const uint8_t param_regs[];
 extern const uint8_t ret_regs[];
 
@@ -164,6 +165,8 @@ static uint32_t reg_no(reg_t r) {
     case SCRATCH:
         return scratch_regs[r.offset];
     case NREG:
+        if ((size_t)r.offset >= callee_regs_len)
+            return callee_regs[0];
         return callee_regs[r.offset];
     case PARAM:
         return param_regs[r.offset];
@@ -445,6 +448,10 @@ void bin_emit(bin_image *image) {
 
 bool emit_need_escaping(void) {
     return true;
+}
+
+size_t emit_nreg_limit(void) {
+    return callee_regs_len;
 }
 
 void emit_mov(reg_t dst, i64 value) {

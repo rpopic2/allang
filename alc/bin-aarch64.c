@@ -279,6 +279,10 @@ bool emit_need_escaping(void) {
     return true;
 }
 
+size_t emit_nreg_limit(void) {
+    return 28 - CALLEE_START - 1;
+}
+
 void emit_mov(reg_t dst, i64 value) {
     uint32_t sf = is64(dst);
     uint32_t rd = reg_no(dst);

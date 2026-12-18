@@ -1,3 +1,4 @@
+#include <stdint.h>
 #include <stdio.h>
 
 #include "buffer.h"
@@ -16,6 +17,10 @@ void emit(FILE *out) {
 
 bool emit_need_escaping(void) {
     return false;
+}
+
+size_t emit_nreg_limit(void) {
+    return SIZE_MAX;
 }
 
 void emit_mov(register_dst reg_dst, int regidx, i64 value);

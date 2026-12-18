@@ -658,9 +658,18 @@ bool checkop_bounds(parser_context *restrict context, const reg_t *restrict inde
 
 #define UPDATE_IF_GREATER(dst, cmp) (dst) = (cmp) > (dst) ? (cmp) : (dst)
 
+void check_nreg_limit(parser_context *context, int needed) {
+    const size_t limit = emit_nreg_limit();
+    if ((size_t)needed <= limit || context->nreg_limit_reported)
+        return;
+    context->nreg_limit_reported = true;
+    compile_err(&context->cur_token, "used up all callee-saved registers: %d needed, %zu available. narrow the scope of variables or store them on the stack with [X] ::\n", needed, limit);
+}
+
 void context_add_nreg(parser_context *context, const dtype_t *dtype) {
     context->nreg_count += dtype_reg_count(dtype);
     UPDATE_IF_GREATER(context->max_nreg_count, context->nreg_count);
+    check_nreg_limit(context, context->nreg_count);
 }
 
 member_t *find_member(dyn_member_t *members, str name) {
@@ -2432,6 +2441,7 @@ bool decl_vars(parser_context *context) {
         str name = token->id;
         tok(context);
         bool one_liner = context->cur_token.end[0] != '\n';
+        check_nreg_limit(context, context->nreg_count + 1);
         if (one_liner) {
             reg_t nreg = {.reg_type = NREG, .offset = context->nreg_count};
             context->reg = nreg;

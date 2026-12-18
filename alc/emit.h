@@ -25,6 +25,7 @@ void emit_fn_end(emit_context_t *context);
 void emit_output(FILE *out);
 
 bool emit_need_escaping(void);
+size_t emit_nreg_limit(void);
 
 typedef enum load_store {
     LOAD, STORE,
