@@ -35,6 +35,7 @@ void skip_function(src_t *src);
 bool directives(parser_context *context);
 void expr_cmp(const reg_t *lhs, const regable* rhs, cond_t cond_optimize);
 void named_bcond(parser_context *context, cond_t cond);
+enum cond cond_flip(enum cond cond);
 
 static const reg_t FP = (reg_t){ .reg_type = FRAME, .rsize = sizeof (void *) };
 
@@ -637,11 +638,7 @@ bool checkop(parser_context *restrict context, const reg_t *restrict index_reg, 
     tok(context);
 
     if (stmt_ret_cond(context, cond, index_reg, against)) {
-        context->check_fail_fn = context->symbol->name;
-        context->check_fail_label = STR("ret");
     } else if (stmt_eret_cond(context, cond, *index_reg, *against)) {
-        context->check_fail_fn = context->symbol->name;
-        context->check_fail_label = STR("ret");
     } else if (streq(cur_str->end - 2, "->")) {
         expr_cmp(index_reg, against, cond);
         named_bcond(context, cond);
@@ -1198,7 +1195,7 @@ void dyn_slice_access(parser_context *context, const reg_t *lhs, i32 len) {
         const cond_t cond = COND_HI;
         if (checkop_bounds(context, &end->reg, &length, EXCL)) {
             emit_cmp_reg(begin->reg, end->reg, cond);
-            emit_branch_cond(cond, context->check_fail_fn, context->check_fail_label, 0);
+            emit_branch_cond(cond, context->check_fail_fn, context->check_fail_label, context->check_fail_index);
         }
     } else if (begin->tag != NONE) {
         checkop_bounds(context, &begin->reg, &length, INCL);
@@ -2279,13 +2276,28 @@ bool stmt_ret_cond(parser_context *restrict context, cond_t cond, const reg_t *r
     if (!str_eq_lit(context->cur_token.id, "ret"))
         return false;
 
-    if (!stmt_ret_pre(context))
-        return false;
-
     expr_cmp(cmp_reg, against, cond);
-    
     context->has_branched_ret = true;
-    emit_branch_cond(cond, context->symbol->name, STR("ret"), 0);
+
+    if (context->cur_token.end[0] != ' ') {
+        stmt_ret_pre(context);
+        emit_branch_cond(cond, context->symbol->name, STR("ret"), 0);
+        context->check_fail_fn = context->symbol->name;
+        context->check_fail_label = STR("ret");
+        context->check_fail_index = 0;
+        return true;
+    }
+
+    const int skip = context->unnamed_labels++;
+    const int fail = context->unnamed_labels++;
+    emit_branch_cond(cond_flip(cond), context->name, STR("lbb"), skip);
+    emit_label(context->name, STR("lbb"), fail);
+    stmt_ret_pre(context);
+    emit_branch(context->symbol->name, STR("ret"), 0);
+    emit_label(context->name, STR("lbb"), skip);
+    context->check_fail_fn = context->name;
+    context->check_fail_label = STR("lbb");
+    context->check_fail_index = fail;
     return true;
 }
 
@@ -2320,12 +2332,19 @@ bool stmt_eret_cond(parser_context *context, cond_t cond, reg_t cmp_reg, regable
         compile_err(&context->cur_token, "expected to return check(!) type when using eret statement.\n");
     }
     
-    emit_mov(ret, decl.amount);
-
     expr_cmp(&cmp_reg, &against, cond);
-
     context->has_branched_ret = true;
-    emit_branch_cond(cond, context->symbol->name, STR("ret"), 0);
+
+    const int skip = context->unnamed_labels++;
+    const int fail = context->unnamed_labels++;
+    emit_branch_cond(cond_flip(cond), context->name, STR("lbb"), skip);
+    emit_label(context->name, STR("lbb"), fail);
+    emit_mov(ret, decl.amount);
+    emit_branch(context->symbol->name, STR("ret"), 0);
+    emit_label(context->name, STR("lbb"), skip);
+    context->check_fail_fn = context->name;
+    context->check_fail_label = STR("lbb");
+    context->check_fail_index = fail;
     return true;
 }
 
@@ -2807,6 +2826,7 @@ void named_bcond(parser_context *context, cond_t cond) {
     jump_target.end -= 2;
     context->check_fail_fn = context->name;
     context->check_fail_label = jump_target.id;
+    context->check_fail_index = 0;
     emit_branch_cond(cond, context->name, jump_target.id, 0);
 }
 

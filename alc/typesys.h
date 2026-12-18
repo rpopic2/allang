@@ -347,6 +347,7 @@ typedef struct parser_context {
     // condition can be attached to the same action
     str check_fail_fn;
     str check_fail_label;
+    int check_fail_index;
     token_t cur_token;
     arr_target targets;
     arr_u8 nreg_mark;
