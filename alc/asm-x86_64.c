@@ -701,7 +701,7 @@ void emit_fn_prologue_epilogue(const parser_context *parser_context) {
 
     if (locals_size)
         buf_puts(&context->prologue_buf, STR_FROM_INSTR("push rbp"));
-    int regs_to_save = parser_context->nreg_count;
+    int regs_to_save = parser_context->max_nreg_count;
     int tmp = regs_to_save + (locals_size ? 1 : 0) + (calls_fn ? 1 : 0);
     if (tmp % 2 == 1)
         stack_size += 8; // for aligning stack to 0x10 bytes on 'call' (x64 abi)

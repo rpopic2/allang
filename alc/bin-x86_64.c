@@ -849,7 +849,7 @@ void emit_fn_prologue_epilogue(const parser_context *pc) {
     stack_size += locals_size;
     stack_size = ALIGN_TO(stack_size, (size_t)0x10);
 
-    int regs_to_save = pc->nreg_count;
+    int regs_to_save = pc->max_nreg_count;
     int tmp = regs_to_save + (locals_size ? 1 : 0) + (calls_fn ? 1 : 0);
     if (tmp % 2 == 1)
         stack_size += 8;
