@@ -2430,7 +2430,6 @@ bool decl_vars(parser_context *context) {
                     if (fn->ret_airity != 1) {
                         compile_err(&context->cur_token, "this function does not return exactly one value\n");
                     }
-                    context->reg.offset += 1;
                 }
             }
 
