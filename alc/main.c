@@ -1946,7 +1946,8 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
         } else unreachable;
     } else if (op_token.data[0] == '-') {
         if (lhs->tag == VALUE && rhs.tag == VALUE) {
-            emit_mov(context->reg, lhs->value - rhs.value);
+            lhs->value -= rhs.value;
+            keep_value = true;
         } else if (lhs->tag == VALUE && rhs.tag == REG) {
             int tmp_reg_off = context->reg.offset;
             if (context->reg.reg_type == SCRATCH) {
