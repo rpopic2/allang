@@ -80,6 +80,14 @@ inline static void src_advance(src_t *const src) {
     ++src->cur;
 }
 
+inline static void src_skip_trailing_spaces(src_t *const src) {
+    size_t n = 0;
+    while (src->cur[n] == ' ')
+        ++n;
+    if (src->cur[n] == '\n')
+        src->cur += n;
+}
+
 bool tok(parser_context *context) {
 retry:;
     src_t *src = context->src;
@@ -104,6 +112,7 @@ retry:;
                 }
             } while (c != quote && c != '\n');
             cur_token->end = ++src->cur;
+            src_skip_trailing_spaces(src);
             if (src->cur[0] == '\n') {
                 src_advance(src);
             }
@@ -122,6 +131,7 @@ retry:;
             if (src->cur == cur_token->data) {
                 src->cur++;
                 cur_token->end++;
+                src_skip_trailing_spaces(src);
                 if (src->cur[0] == '\n') {
                     src_advance(src);
                 }
@@ -135,6 +145,8 @@ retry:;
         if (c == ',' || c == '\n' || c == ' ' || c == '\0' || c == ';'
                 || c == ')' || c == '(') {
             cur_token->end = src->cur;
+            if (c != '\n')
+                src_skip_trailing_spaces(src);
             src_advance(src);
             break;
         }
@@ -596,6 +608,8 @@ reg_size get_rsize(const reg_t *reg) {
         return (reg_size)sizeof (void *);
     }
 
+    if (reg->dtype.base == NULL)
+        return 0;
     size_t size = reg->dtype.base->size;
     if (size > MAX_REG_SIZE) {
         compile_err(NULL, "compiler bug: this register size exceeds max register size\n");
