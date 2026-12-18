@@ -292,6 +292,11 @@ static void alu_ri(uint8_t digit, reg_t dst, i64 imm) {
     }
     put8(OP_GRP1_IMM32);
     put8((uint8_t)(0xc0u | ((uint32_t)digit << 3) | (rm & 7u)));
+    if (sz == 2) {
+        put8((uint8_t)imm);
+        put8((uint8_t)((u64)imm >> 8));
+        return;
+    }
     put32((uint32_t)(i32)imm);
 }
 
