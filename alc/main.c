@@ -1965,10 +1965,16 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
             emit_sub_reg(context->reg, lhs->reg, rhs.reg);
         } else unreachable;
     } else if (streq(op_token.data, "shl")) {
-        if (lhs->tag != REG) {
+        if (lhs->tag == VALUE && rhs.tag == VALUE) {
+            if (rhs.value < 0 || rhs.value > 63) {
+                compile_err(&rhs_token, "expected a shift amount (0..63), but found %lld\n", (long long)rhs.value);
+            } else {
+                lhs->value = (i64)((u64)lhs->value << rhs.value);
+            }
+            keep_value = true;
+        } else if (lhs->tag != REG) {
             compile_err(&lhs_token, "expected register on the left hand side\n");
-        }
-        if (rhs.tag == VALUE) {
+        } else if (rhs.tag == VALUE) {
             emit_lsl(context->reg, lhs->reg, rhs.value);
         } else if (rhs.tag == REG) {
             compile_err(&lhs_token, "lslv not implemented\n");
