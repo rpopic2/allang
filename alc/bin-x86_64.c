@@ -576,7 +576,29 @@ static const reg_t rax = {
     .dtype = { .decl = {{ .tag = DK_ADDR, .amount = 1 }}, .decl_len = 1 },
 };
 
+static bool fits_imm32(i64 v) {
+    return v >= INT32_MIN && v <= INT32_MAX;
+}
+
+static reg_t imm_tmp(reg_t avoid) {
+    reg_t tmp = { .reg_type = SCRATCH, .offset = avoid.reg_type == SCRATCH ? avoid.offset + 1 : 0, .rsize = 8 };
+    if (reg_no(tmp) == reg_no(avoid))
+        tmp.offset += 1;
+    return tmp;
+}
+
 void emit_add(reg_t dst, reg_t lhs, i64 rhs) {
+    if (dst.rsize == 8 && !fits_imm32(rhs)) {
+        if (reg_no(dst) == reg_no(lhs)) {
+            const reg_t tmp = imm_tmp(dst);
+            emit_mov(tmp, rhs);
+            alu_rr(OP_ADD_RM_R, dst, tmp);
+        } else {
+            emit_mov(dst, rhs);
+            alu_rr(OP_ADD_RM_R, dst, lhs);
+        }
+        return;
+    }
     encode_mem(OP_LEA, rsz(dst), reg_no(dst), reg_no(lhs), false, 0, 1, (int32_t)rhs);
 }
 
@@ -593,7 +615,12 @@ void emit_add_reg(reg_t dst, reg_t lhs, reg_t rhs) {
 }
 
 void emit_sub(reg_t dst, reg_t lhs, i64 rhs) {
-    encode_mem(OP_LEA, rsz(dst), reg_no(dst), reg_no(lhs), false, 0, 1, (int32_t)(-rhs));
+    const i64 neg = (i64)(0 - (u64)rhs);
+    if (dst.rsize == 8 && (!fits_imm32(rhs) || !fits_imm32(neg))) {
+        emit_add(dst, lhs, neg);
+        return;
+    }
+    encode_mem(OP_LEA, rsz(dst), reg_no(dst), reg_no(lhs), false, 0, 1, (int32_t)neg);
 }
 
 void emit_sub_reg(reg_t dst, reg_t lhs, reg_t rhs) {
@@ -617,6 +644,12 @@ void emit_sub_reg(reg_t dst, reg_t lhs, reg_t rhs) {
 }
 
 void emit_cmp(reg_t lhs, i64 rhs) {
+    if (lhs.rsize == 8 && !fits_imm32(rhs)) {
+        const reg_t tmp = imm_tmp(lhs);
+        emit_mov(tmp, rhs);
+        alu_rr(OP_CMP_RM_R, lhs, tmp);
+        return;
+    }
     alu_ri(ALU_CMP, lhs, rhs);
 }
 
