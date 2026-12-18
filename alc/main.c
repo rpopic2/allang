@@ -2019,6 +2019,7 @@ bool nullary_op(parser_context *context, regable lhs) {
     const token_t *token = &context->cur_token;
     printd("nullary op\n");
     if (lhs.tag == VALUE) {
+        check_comptime_fits(token, &context->reg.dtype, lhs.value);
         context->reg.rsize = get_rsize(&context->reg);
         emit_mov(context->reg, lhs.value);
     } else if (lhs.tag == REG) {
@@ -2144,11 +2145,7 @@ bool expr(parser_context *context) {
         check_unassigned(lhs, context);
     }
 
-    if (explicit_type && lhs.tag == VALUE) {
-        check_comptime_fits(token, &dtype, lhs.value);
-    }
-
-    if (!explicit_type) {
+    if (!explicit_type && context->reg.dtype.base == NULL) {
         context->reg.rsize = 0;
         context->reg.dtype = (dtype_t){.base = type_comptime_int};
     }
@@ -2191,9 +2188,13 @@ int expr_line(parser_context *context) {
     token_t *token = &context->cur_token;
     if (token->data == NULL)
         return 0;
+    const dtype_t prev_dtype = context->reg.dtype;
+    context->reg.dtype = (dtype_t){0};
     bool ok = expr(context);
-    if (!ok)
+    if (!ok) {
+        context->reg.dtype = prev_dtype;
         return 0;
+    }
 
     while (token->end[0] == ',' && isspace(token->end[1])) {
         context->reg.offset += dtype_reg_count(&context->reg.dtype);
@@ -2201,6 +2202,7 @@ int expr_line(parser_context *context) {
         tok(context);
         *token = context->cur_token;
         str_printd(token->id);
+        context->reg.dtype = (dtype_t){0};
         ok = expr(context);
         if (!ok)
             break;
@@ -2221,6 +2223,12 @@ void read_and_check_types(parser_context *context, list_reg_t *rets) {
 
     do {
         tok(context);
+        if (rets_it < rets->cur) {
+            context->reg.dtype = rets_it->dtype;
+            context->reg.rsize = rets_it->rsize;
+        } else {
+            context->reg.dtype = (dtype_t){0};
+        }
         if (!expr(context))
             break;
 

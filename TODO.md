@@ -1,11 +1,6 @@
 # Deferred
 
 - Compile-error tests: a way for `test-all.sh` to check that a file fails with the expected errors.
-- Literals in `ret` and call arguments: range-check them, and emit them at the target's size
-  (`ret 0x100000000` in a `=> u64` function returns 0). Plan: check before emitting, with the
-  type in `context->reg` on entry to `expr()` as the expected type (NULL means none).
-  `read_and_check_types` sets it, and also clears it for arguments past the last parameter.
-  `expr_line` clears it after a comma. The cast check moves from `expr()` into `nullary_op`.
 - `compile_err` takes a `str` in its format, so a message is one call instead of
   `compile_err(...), str_printerr(...)`.
 - Diagnostic for running out of callee registers. The first attempt (183fcf5) was reverted:
@@ -20,6 +15,8 @@
 
 # Known gaps
 
+- x86_64 `cmp`, `add` and `sub` with an immediate over 32 bits are emitted as is
+  (`cmp rbx, 0x100000000` does not assemble; the binary backend truncates it).
 - A 12-byte struct initializer writes 16 bytes (only padding is overwritten).
 - Chained access like `Toks.1.Size` is not supported.
 - `i32{[X]}` (cast of a load) is not supported.
