@@ -94,20 +94,19 @@ retry:;
             break;
 
         char c = *src->cur;
-        if (c == '"') {
+        if (c == '"' || c == '\'') {
+            const char quote = c;
             do {
                 c = *(++src->cur);
-            } while (c != '"' && c != '\n');
+                if (c == '\\' && src->cur[1] != '\n') {
+                    ++src->cur;
+                    c = 0;
+                }
+            } while (c != quote && c != '\n');
             cur_token->end = ++src->cur;
-            src_advance(src);
-            break;
-        }
-        if (c == '\'') {
-            do {
-                c = *(++src->cur);
-            } while (c != '\'' && c != '\n');
-            cur_token->end = ++src->cur;
-            src_advance(src);
+            if (src->cur[0] == '\n') {
+                src_advance(src);
+            }
             break;
         }
 
@@ -332,6 +331,10 @@ char char_escape(str s, const token_t *diagnostic)
         return '\r';
     case '\\':
         return '\\';
+    case '\'':
+        return '\'';
+    case '"':
+        return '"';
     default:;
         i64 number = strtoll(s.data, NULL, 0);
         if (number > (signed)sizeof (char)) {
