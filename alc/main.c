@@ -1124,6 +1124,8 @@ dyn_agg_member *read_aggregate(allocator *alloc, parser_context *context, dtype_
         regable r = read_regable(*s, token);
         args->begin[index] = agg_member_from(&r);
         typecheck_regable(token, mem_type, &r);
+        if (r.tag == VALUE)
+            check_comptime_fits(token, &(dtype_t){.base = mem_type}, r.value);
 
         if (s->end[-1] == '}')
             break;
@@ -1676,6 +1678,7 @@ bool do_store(const regable *restrict lhs, parser_context *restrict context) {
                 .dtype = {.base = context->reg.dtype.base},
             };
             resolve_stack_store_target(context, targ, &src, &offset);
+            check_comptime_fits(token, &src.dtype, lhs->value);
             reg_t dst = FP;
             dst.dtype = src.dtype;
             dst.rsize = src.rsize;
@@ -1706,6 +1709,7 @@ bool do_store(const regable *restrict lhs, parser_context *restrict context) {
                 .rsize = context->reg.rsize,
                 .dtype = {.base = context->reg.dtype.base},
             };
+            check_comptime_fits(token, &(dtype_t){.base = dst.dtype.base}, lhs->value);
 
             if (dst.dtype.base->tag == TK_FUND && src.dtype.base == type_comptime_int) {
                 src.dtype = dst.dtype;
@@ -2153,6 +2157,10 @@ bool expr(parser_context *context) {
 
     if (lhs.tag == REG && lhs.reg.reg_type == NREG) {
         check_unassigned(lhs, context);
+    }
+
+    if (explicit_type && lhs.tag == VALUE) {
+        check_comptime_fits(token, &dtype, lhs.value);
     }
 
     if (!explicit_type) {
