@@ -262,6 +262,11 @@ meets. In `N + 1` with `N u32`, `1` becomes `u32` and the result is `u32`.
 A literal that does not fit the target type is a compile error
 (`U8 + 300`, `U32 - -1`).
 
+Both operands of an arithmetic or comparison operator must have the same
+type; `U32 + U64` is a compile error. Convert explicitly with `type{Reg}`:
+`u64{U32}` zero-extends, `i64{I32}` sign-extends, and `u8{U32}` narrows by
+keeping the low bits.
+
 Declarators are written as prefixes. Examples: `addr u8`, `slice i32`,
 `addr i32`, `5*i32` (array of five `i32`). The array length prefix and the
 type name are part of one token (`5*i32`), as is the value-form `i32{…}`.

@@ -513,23 +513,7 @@ bool arithmetic_typecheck(const token_t *token, reg_t lhs, reg_t rhs) {
 
     assert(ltype);
     assert(rtype);
-
-    const bool lsign = ltype->sign;
-    const bool rsign = rtype->sign;
-
-    if (lsign == rsign)
-        return true;
-
-    const size_t signed_size = lsign ? ltype->size : rtype->size;
-    const size_t unsigned_size = lsign ? rtype->size : ltype->size;
-    if (signed_size > unsigned_size)
-        return true;
-
-    if (lsign) {
-        compile_err(token, "\t- expected signed, but found unsigned\n");
-    } else {
-        compile_err(token, "\t- expected unsigned, but found signed\n");
-    }
+    compile_err(token, "expected type "), str_printerrnl(ltype->name), puterr(", but found "), str_printerr(rtype->name);
     return false;
 }
 
@@ -1929,9 +1913,8 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
     } else if (lhs->tag == REG) {
         if (rhs.tag == REG) {
             arithmetic_typecheck(&rhs_token, lhs->reg, rhs.reg);
-            const reg_t *const wide = rhs.reg.rsize > lhs->reg.rsize ? &rhs.reg : &lhs->reg;
-            context->reg.dtype = wide->dtype;
-            context->reg.rsize = wide->rsize;
+            context->reg.dtype = lhs->reg.dtype;
+            context->reg.rsize = lhs->reg.rsize;
         } else if (rhs.tag == VALUE) {
             check_comptime_fits(&rhs_token, &lhs->reg.dtype, rhs.value);
             if (!is_cmp_op(op_token.data))
@@ -2178,7 +2161,13 @@ bool expr(parser_context *context) {
     if (explicit_type) {
         tok(context);
         expect(context, STR("}"));
+        const reg_t src = context->reg;
         context->reg.dtype = dtype;
+        if (dtype_empty(&dtype) && dtype.base->tag == TK_FUND) {
+            context->reg.rsize = (reg_size)dtype.base->size;
+            if (src.rsize < context->reg.rsize)
+                emit_mov_reg(context->reg, src);
+        }
     }
 
     if (context->cur_token.end[1] == '!') {
