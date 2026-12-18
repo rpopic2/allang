@@ -3010,6 +3010,10 @@ void skip_function(src_t *src) {
             continue;
         }
         directives(context);
+        if (isupper(cur_token->data[0]) && cur_token->end[-1] == ':') {
+            decl_vars(context);
+            continue;
+        }
 
         if (str_eq_lit(cur_token->id, "ret")) {
             if (at_block_end(context, context->start_of_line)) {
@@ -3065,6 +3069,7 @@ bool directives(parser_context *context) {
             resolved[sizeof resolved - 1] = '\0';
         }
         src_t src = read_source(resolved);
+        import_all_from(src);
         u16 tmp_lineno = lineno;
         lineno = 1;
         skip_function(&src);
