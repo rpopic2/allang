@@ -1885,7 +1885,6 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
         return false;
     }
 
-    bool keep_value = false;
     token_t lhs_token = context->cur_token;
     tok(context);
     token_t op_token = context->cur_token;
@@ -1936,7 +1935,6 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
     if (op_token.data[0] == '+') {
         if (lhs->tag == VALUE && rhs.tag == VALUE) {
             lhs->value += rhs.value;
-            keep_value = true;
         } else if (lhs->tag == VALUE && rhs.tag == REG) {
             emit_add(context->reg, rhs.reg, lhs->value);
         } else if(lhs->tag == REG && rhs.tag == VALUE) {
@@ -1947,7 +1945,6 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
     } else if (op_token.data[0] == '-') {
         if (lhs->tag == VALUE && rhs.tag == VALUE) {
             lhs->value -= rhs.value;
-            keep_value = true;
         } else if (lhs->tag == VALUE && rhs.tag == REG) {
             int tmp_reg_off = context->reg.offset;
             if (context->reg.reg_type == SCRATCH) {
@@ -1971,7 +1968,6 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
             } else {
                 lhs->value = (i64)((u64)lhs->value << rhs.value);
             }
-            keep_value = true;
         } else if (lhs->tag != REG) {
             compile_err(&lhs_token, "expected register on the left hand side\n");
         } else if (rhs.tag == VALUE) {
@@ -2014,7 +2010,7 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
     } else {
         compile_err(&op_token, "unknown binray operator "), str_printerr(op_token.id);
     }
-    if (!keep_value) {
+    if (lhs->tag != VALUE || rhs.tag != VALUE || is_cmp_op(op_token.data)) {
         *lhs = (regable){.tag = REG, .reg = context->reg};
     }
     printd("binary_op\n");
