@@ -2,7 +2,7 @@
 #declare _Exit: Status i32
 
 // Exercises every form of the check operator `!`. The action after `!` is one
-// of `ret`, `ret <value>`, `eret` or `<label>->`, and `unchecked` opts out.
+// of `ret`, `ret <value>`, `eret` or `<label>->`, and `UNCHECKED` opts out.
 // Each action is paired with every context that parses one: a static or
 // dynamic index inside `[]`, a dynamic range, and a statement-level check of a
 // check-typed value. Both outcomes (check taken and not taken) are covered.
@@ -96,7 +96,7 @@ index_eret_at: I usize => !9 i32
 index_unchecked: =>
     [Buf] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     I :: usize{2}
-    V :: [Buf * I unchecked]
+    V :: [Buf * I UNCHECKED]
     V isnt 12 -> _Exit 109 =>
 
 // --- dynamic range ---
@@ -426,9 +426,9 @@ slice_elem_eret_at: S slice i32, I usize => !9 i32
 
 slice_elem_unchecked: S slice i32 =>
     I :: usize{2}
-    A :: [S * I unchecked]
+    A :: [S * I UNCHECKED]
     A isnt 12 -> _Exit 152 =>
-    B :: [S.4 unchecked]
+    B :: [S.4 UNCHECKED]
     B isnt 14 -> _Exit 153 =>
 
 // --- static-index store through a slice ---
@@ -447,7 +447,7 @@ slice_elem_store_dynamic: =>
     i32{7} =[S * I ! ret]
     V :: [S * I ! ret]
     V isnt 7 -> _Exit 155 =>
-    W :: [S.4 unchecked]
+    W :: [S.4 UNCHECKED]
     W isnt 0 -> _Exit 156 =>
 
 // --- store through a checked index ---
@@ -520,8 +520,8 @@ store_eret_at: I usize => !9 i32
 store_elem_unchecked: =>
     [Buf] :: 5*i32{.. 0} =[]
     I :: usize{3}
-    i32{7} =[Buf * I unchecked]
-    A :: [Buf * I unchecked]
+    i32{7} =[Buf * I UNCHECKED]
+    A :: [Buf * I UNCHECKED]
     A isnt 7 -> _Exit 165 =>
     B :: [Buf.4]
     B isnt 0 -> _Exit 166 =>

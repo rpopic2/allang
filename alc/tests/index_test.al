@@ -283,55 +283,55 @@ store_imm64: =>
 dyn_i8: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: i8{2}
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 20 =>
 
 dyn_i16: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: i16{2}
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 21 =>
 
 dyn_i32: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: i32{2}
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 22 =>
 
 dyn_i64: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: i64{2}
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 23 =>
 
 dyn_u8: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: u8{2}
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 24 =>
 
 dyn_u16: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: u16{2}
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 25 =>
 
 dyn_u32: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: u32{2}
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 26 =>
 
 dyn_u64: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: u64{2}
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 27 =>
 
 dyn_usize: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: usize{2}
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 28 =>
 
 // --- bounds-checked dynamic load with an index of every integer type ---
@@ -340,63 +340,63 @@ checked_i8: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: i8{2}
     [Arr * Index ! ret]
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 30 =>
 
 checked_i16: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: i16{2}
     [Arr * Index ! ret]
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 31 =>
 
 checked_i32: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: i32{2}
     [Arr * Index ! ret]
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 32 =>
 
 checked_i64: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: i64{2}
     [Arr * Index ! ret]
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 33 =>
 
 checked_u8: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: u8{2}
     [Arr * Index ! ret]
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 34 =>
 
 checked_u16: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: u16{2}
     [Arr * Index ! ret]
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 35 =>
 
 checked_u32: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: u32{2}
     [Arr * Index ! ret]
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 36 =>
 
 checked_u64: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: u64{2}
     [Arr * Index ! ret]
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 37 =>
 
 checked_usize: =>
     [Arr] :: 5*i32{.0 10 .1 11 .2 12 .3 13 .4 14} =[]
     Index :: usize{2}
     [Arr * Index ! ret]
-    V :: [Arr * Index unchecked]
+    V :: [Arr * Index UNCHECKED]
     V isnt 12 -> _Exit 38 =>
 
 // --- dynamic slicing with a begin index of every integer type ---
