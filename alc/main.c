@@ -762,7 +762,7 @@ regable read_regable(str s, const token_t *diagnostic) {
             s.data += 2;
             char *end_ptr = NULL;
             long long end_index = strtoll(s.data, &end_ptr, 0);
-            if (end_index == 0) {
+            if (end_ptr == s.data) {
                 end_index = array;
             }
             diagnostic_slice(diagnostic, begin_index, end_index, array);
