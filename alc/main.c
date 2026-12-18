@@ -1349,6 +1349,8 @@ void store_struct(reg_t dst, i64 offset, const dtype_t *dtype, const dyn_agg_mem
         }
 
         if (member_type.base->tag == TK_STRUCT) {
+            if (is_arr)
+                dtype_unwrap(&member_type);
             const agg_member *arg = args->begin + index;
             if (arg->tag == AGGREGATE) {
                 dtype_t inner = {0};
