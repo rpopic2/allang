@@ -363,8 +363,9 @@ void literal_string(parser_context *restrict context, const token_t *restrict to
         malloc_failed();
     iter unescaped = iter_init(raw, len);
 
-    for (size_t i = 0; i < len; ++i) {
-        *unescaped.cur++ = char_escape(token->id, token);
+    for (const char *p = token->data; p < token->end; p += p[0] == '\\' ? 2 : 1) {
+        const str rest = {p, token->end};
+        *unescaped.cur++ = char_escape(rest, token);
     }
 
     str unescaped_s = str_from_iter(&unescaped);
