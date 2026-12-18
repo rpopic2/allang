@@ -533,6 +533,19 @@ bool arithmetic_typecheck(const token_t *token, reg_t lhs, reg_t rhs) {
     return false;
 }
 
+bool comptime_fits(const token_t *token, const dtype_t *dtype, i64 value) {
+    const type_t *const type = dtype->base;
+    if (!type || type->tag != TK_FUND || dtype_tryget_addr(dtype) != 0 || type->size >= 8)
+        return true;
+    const unsigned bits = (unsigned)type->size * 8u;
+    const i64 min = type->sign == S_SIGNED ? -((i64)1 << (bits - 1)) : 0;
+    const i64 max = type->sign == S_SIGNED ? ((i64)1 << (bits - 1)) - 1 : ((i64)1 << bits) - 1;
+    if (value >= min && value <= max)
+        return true;
+    compile_err(token, "literal %lld does not fit in type ", (long long)value), str_printerr(type->name);
+    return false;
+}
+
 bool resolve_comptime_default(reg_t *const r) {
     if (r->dtype.base != type_comptime_int)
         return false;
@@ -1901,9 +1914,9 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
 
     if (lhs->tag == VALUE) {
         if (rhs.tag == REG) {
+            comptime_fits(&lhs_token, &rhs.reg.dtype, lhs->value);
             context->reg.rsize = rhs.reg.rsize;
             context->reg.dtype = rhs.reg.dtype;
-        } else if (rhs.tag == VALUE) {
         }
     } else if (lhs->tag == REG) {
         if (rhs.tag == REG) {
@@ -1911,7 +1924,11 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
             const reg_t *const wide = rhs.reg.rsize > lhs->reg.rsize ? &rhs.reg : &lhs->reg;
             context->reg.dtype = wide->dtype;
             context->reg.rsize = wide->rsize;
-        } else {
+        } else if (rhs.tag == VALUE) {
+            comptime_fits(&rhs_token, &lhs->reg.dtype, rhs.value);
+            const bool is_cmp = op_token.data[0] == '<' || op_token.data[0] == '>' || streq(op_token.data, "is");
+            if (!is_cmp)
+                context->reg.dtype = lhs->reg.dtype;
             context->reg.rsize = lhs->reg.rsize;
         }
     }

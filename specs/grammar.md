@@ -254,6 +254,14 @@ fund_type       ::= "u8" | "u16" | "u32" | "u64" | "u128" | "usize"
                   | "i8" | "i16" | "i32" | "i64" | "i128" | "isize"
 ```
 
+### Conversions
+
+There are no implicit integer conversions, with one exception: a *comptime
+int* converts to the type of the other operand (or of the destination) it
+meets. In `N + 1` with `N u32`, `1` becomes `u32` and the result is `u32`.
+A literal that does not fit the target type is a compile error
+(`U8 + 300`, `U32 - -1`).
+
 Declarators are written as prefixes. Examples: `addr u8`, `slice i32`,
 `addr i32`, `5*i32` (array of five `i32`). The array length prefix and the
 type name are part of one token (`5*i32`), as is the value-form `i32{…}`.
