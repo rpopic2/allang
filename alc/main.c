@@ -1922,6 +1922,8 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
             context->reg.rsize = wide->rsize;
         } else {
             context->reg.rsize = lhs->reg.rsize;
+            if (op_char == '+' || op_char == '-' || op_char == 's')
+                context->reg.dtype = lhs->reg.dtype;
         }
     }
 
