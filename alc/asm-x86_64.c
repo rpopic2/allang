@@ -21,18 +21,12 @@ extern const char *local_string_prefix;
 extern const char *text_section_header;
 extern const char *string_section_header;
 
-extern bool has_compile_err;
-
 const char *imm_prefix = "";
 
 const size_t default_register_size = 8;
 
 bool emit_need_escaping(void) {
     return false;
-}
-
-size_t emit_nreg_limit(void) {
-    return rname_callee_len;
 }
 
 static void buf_putreg(buf *buffer, reg_t reg) {
@@ -55,8 +49,7 @@ static void buf_putreg(buf *buffer, reg_t reg) {
 #define RNAME(RTYPE, rtype) \
     } else if (reg_type == RTYPE) { \
         if (offset >= rname_##rtype##_len) { \
-            if (!has_compile_err) \
-                report_err("used up all "#rtype" registers. offset was %zd\n", offset); \
+            report_err("used up all "#rtype" registers. offset was %zd\n", offset); \
             return; \
         } \
         rname_original = rname_##rtype[offset];

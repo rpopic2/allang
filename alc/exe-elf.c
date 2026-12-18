@@ -1,4 +1,3 @@
-#include <stdint.h>
 #include <stdio.h>
 
 #include "emit.h"
@@ -17,10 +16,6 @@ const size_t default_register_size = 8;
 
 bool emit_need_escaping(void) {
     return false;
-}
-
-size_t emit_nreg_limit(void) {
-    return SIZE_MAX;
 }
 
 typedef struct {

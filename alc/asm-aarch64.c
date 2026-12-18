@@ -37,10 +37,6 @@ bool emit_need_escaping(void) {
     return false;
 }
 
-size_t emit_nreg_limit(void) {
-    return 28 - CALLEE_START - 1;
-}
-
 static int get_regoff(reg_t e) {
     if (e.reg_type == SCRATCH)
         e.offset += 8;

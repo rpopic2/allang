@@ -338,7 +338,6 @@ typedef struct parser_context {
     u8 indent;
     u8 nreg_count;
     u8 max_nreg_count;
-    bool nreg_limit_reported;
     bool end_of_line;
     bool start_of_line;
     symbol_t *last_fn_call;

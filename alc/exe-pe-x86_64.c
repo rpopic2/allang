@@ -4,7 +4,6 @@
 
 const uint8_t scratch_regs[] = { 0, 1, 2, 8, 9, 10, 11 };
 const uint8_t callee_regs[]  = { 3, 6, 7, 12, 13, 14, 15 };
-const size_t callee_regs_len = sizeof callee_regs;
 const uint8_t param_regs[]   = { 1, 2, 8, 9, 10, 11 };
 const uint8_t ret_regs[]     = { 0, 2 };
 
