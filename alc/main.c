@@ -1043,6 +1043,7 @@ dyn_agg_member *read_aggregate(allocator *alloc, parser_context *context, dtype_
 
     dyn_agg_member *args = allocator_alloc(alloc, sizeof (dyn_agg_member));
     dyn_agg_member_reserve(args, member_count + 1);
+    memset(args->begin, 0, (size_t)(member_count + 1) * sizeof *args->begin);
     args->cur = args->begin + member_count;
     bool init_zero = false;
 
