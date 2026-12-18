@@ -2926,6 +2926,29 @@ void import_label(parser_context* context) {
     }
 }
 
+bool resolve_compile_all(const token_t *token, const char *cur_filename, char *resolved, size_t resolved_size) {
+    char filename_cstr[256];
+    if (!str_to_cstr(token->id, filename_cstr, sizeof filename_cstr)) {
+        compile_err(token, "filename was too long\n");
+        return false;
+    }
+    const char *slash = strrchr(cur_filename, '/');
+    if (filename_cstr[0] != '/' && slash != NULL) {
+        size_t dir_len = (size_t)(slash - cur_filename) + 1;
+        int n = snprintf(resolved, resolved_size, "%.*s%s", (int)dir_len, cur_filename, filename_cstr);
+        if (n < 0 || (size_t)n >= resolved_size) {
+            compile_err(token, "resolved filename was too long\n");
+            return false;
+        }
+    } else {
+        strncpy(resolved, filename_cstr, resolved_size);
+        resolved[resolved_size - 1] = '\0';
+    }
+    return true;
+}
+
+src_t read_source(const char *source_name);
+
 void import_all_from(src_t src) {
     u16 prev_lineno = lineno;
     lineno = 1;
@@ -2944,6 +2967,14 @@ void import_all_from(src_t src) {
         if (str_eq_lit(t->id, "#"NO_IMPORT_ALL_SELF)) {
             import_all = false;
             break;
+        }
+
+        if (str_eq_lit(t->id, "#compile_all")) {
+            tok(&context);
+            char resolved[FILENAME_MAX];
+            if (resolve_compile_all(t, srcp->filename, resolved, sizeof resolved))
+                import_all_from(read_source(resolved));
+            continue;
         }
 
         if (stmt_struct_decl(&context))
@@ -3051,29 +3082,10 @@ bool directives(parser_context *context) {
             compile_err(token, "#"NO_IMPORT_ALL_SELF" has no effect: signatures already pre-registered\n");
     } else if (str_eq_lit(token_str, "compile_all")) {
         tok(context);
-        str filename = context->cur_token.id;
-        char filename_cstr[256];
-        bool ok = str_to_cstr(filename, filename_cstr, sizeof filename_cstr);
-        if (!ok) {
-            compile_err(token, "filename was too long\n");
-            return true;
-        }
         char resolved[FILENAME_MAX];
-        const char *cur_filename = context->src->filename;
-        const char *slash = strrchr(cur_filename, '/');
-        if (filename_cstr[0] != '/' && slash != NULL) {
-            size_t dir_len = (size_t)(slash - cur_filename) + 1;
-            int n = snprintf(resolved, sizeof resolved, "%.*s%s", (int)dir_len, cur_filename, filename_cstr);
-            if (n < 0 || (size_t)n >= sizeof resolved) {
-                compile_err(token, "resolved filename was too long\n");
-                return true;
-            }
-        } else {
-            strncpy(resolved, filename_cstr, sizeof resolved);
-            resolved[sizeof resolved - 1] = '\0';
-        }
+        if (!resolve_compile_all(&context->cur_token, context->src->filename, resolved, sizeof resolved))
+            return true;
         src_t src = read_source(resolved);
-        import_all_from(src);
         u16 tmp_lineno = lineno;
         lineno = 1;
         skip_function(&src);
