@@ -542,7 +542,8 @@ void check_comptime_fits(const token_t *token, const dtype_t *dtype, i64 value) 
     const i64 max = type->sign == S_SIGNED ? ((i64)1 << (bits - 1)) - 1 : ((i64)1 << bits) - 1;
     if (value >= min && value <= max)
         return;
-    compile_err(token, "literal %lld does not fit in type ", (long long)value), str_printerr(type->name);
+    compile_err(token, "expected a value of type "), str_printerrnl(type->name);
+    fprintf(stderr, " (%lld..%lld), but found %lld\n", (long long)min, (long long)max, (long long)value);
 }
 
 bool is_cmp_op(const char *op) {

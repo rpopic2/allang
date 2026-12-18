@@ -25,6 +25,7 @@ The emit backend files for your architecture and OS must be passed explicitly:
 
 - Do NOT add comments. Only add a comment when it is strictly necessary to explain something the code itself cannot convey, and keep it minimal.- Make pointers const whenever possible.
 - Always put `return` on its own line; never `if (cond) return x;` on one line.
+- Compile error messages take the form `expected <x>, but found <y>`.
 
 ## Architecture
 
