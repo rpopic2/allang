@@ -533,17 +533,20 @@ bool arithmetic_typecheck(const token_t *token, reg_t lhs, reg_t rhs) {
     return false;
 }
 
-bool comptime_fits(const token_t *token, const dtype_t *dtype, i64 value) {
+void check_comptime_fits(const token_t *token, const dtype_t *dtype, i64 value) {
     const type_t *const type = dtype->base;
     if (!type || type->tag != TK_FUND || dtype_tryget_addr(dtype) != 0 || type->size >= 8)
-        return true;
+        return;
     const unsigned bits = (unsigned)type->size * 8u;
     const i64 min = type->sign == S_SIGNED ? -((i64)1 << (bits - 1)) : 0;
     const i64 max = type->sign == S_SIGNED ? ((i64)1 << (bits - 1)) - 1 : ((i64)1 << bits) - 1;
     if (value >= min && value <= max)
-        return true;
+        return;
     compile_err(token, "literal %lld does not fit in type ", (long long)value), str_printerr(type->name);
-    return false;
+}
+
+bool is_cmp_op(const char *op) {
+    return op[0] == '<' || op[0] == '>' || streq(op, "is");
 }
 
 bool resolve_comptime_default(reg_t *const r) {
@@ -1914,7 +1917,7 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
 
     if (lhs->tag == VALUE) {
         if (rhs.tag == REG) {
-            comptime_fits(&lhs_token, &rhs.reg.dtype, lhs->value);
+            check_comptime_fits(&lhs_token, &rhs.reg.dtype, lhs->value);
             context->reg.rsize = rhs.reg.rsize;
             context->reg.dtype = rhs.reg.dtype;
         }
@@ -1925,9 +1928,8 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
             context->reg.dtype = wide->dtype;
             context->reg.rsize = wide->rsize;
         } else if (rhs.tag == VALUE) {
-            comptime_fits(&rhs_token, &lhs->reg.dtype, rhs.value);
-            const bool is_cmp = op_token.data[0] == '<' || op_token.data[0] == '>' || streq(op_token.data, "is");
-            if (!is_cmp)
+            check_comptime_fits(&rhs_token, &lhs->reg.dtype, rhs.value);
+            if (!is_cmp_op(op_token.data))
                 context->reg.dtype = lhs->reg.dtype;
             context->reg.rsize = lhs->reg.rsize;
         }
