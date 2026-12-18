@@ -78,19 +78,19 @@ jsmn_alloc_token: Parser addr jsmn_parser, Tokens slice jsmntok => !addr jsmntok
     0 =[Tok.Size]
     ret Tok
 
-jsmn_fill_token: Token addr jsmntok, Type i32, Start u32, End u32 =>
+jsmn_fill_token: Token addr jsmntok, Type i32, StartPos u32, EndPos u32 =>
     Type =[Token.Type]
-    S :: i32{Start}
-    S =[Token.Start]
-    E :: i32{End}
-    E =[Token.End]
+    Start :: i32{StartPos}
+    Start =[Token.Start]
+    End :: i32{EndPos}
+    End =[Token.End]
     0 =[Token.Size]
 
 jsmn_inc_super_size: Parser addr jsmn_parser, Tokens slice jsmntok =>
     Toksuper :: [Parser.Toksuper]
     Toksuper is -1 -> ret
-    T :: Tokens * Toksuper ! ret
-    [T.Size] + 1 =[T.Size]
+    Tmp :: Tokens * Toksuper ! ret
+    [Tmp.Size] + 1 =[Tmp.Size]
 
 jsmn_parse_primitive: Parser addr jsmn_parser, Js slice !u8, Tokens slice jsmntok => i32
     [Start] :: [Parser.Pos] =[]
@@ -147,14 +147,14 @@ jsmn_parse_escape: Parser addr jsmn_parser, Js slice !u8 => i32
     [I] :: i32{0} =[]
     hex:
         [I] >= 4 hex.break->
-        H :: jsmn_cur Parser, Js =>
-        H is 0 hex.break->
-        H < '0' -> ret JSMN_ERROR_INVAL
-        H <= '9' hex.next->
-        H < 'A' -> ret JSMN_ERROR_INVAL
-        H <= 'F' hex.next->
-        H < 'a' -> ret JSMN_ERROR_INVAL
-        H > 'f' -> ret JSMN_ERROR_INVAL
+        E :: jsmn_cur Parser, Js =>
+        E is 0 hex.break->
+        E < '0' -> ret JSMN_ERROR_INVAL
+        E <= '9' hex.next->
+        E < 'A' -> ret JSMN_ERROR_INVAL
+        E <= 'F' hex.next->
+        E < 'a' -> ret JSMN_ERROR_INVAL
+        E > 'f' -> ret JSMN_ERROR_INVAL
         hex.next->
     hex.next:
     [I] + 1 =[I]
@@ -211,13 +211,13 @@ jsmn_close: Parser addr jsmn_parser, Tokens slice jsmntok, Type i32 => i32
     find:
         I :: [Idx]
         I < 0 -> ret JSMN_ERROR_INVAL
-        T :: Tokens * I ! ret JSMN_ERROR_INVAL
-        [T.Start] isnt -1 ->
-            [T.End] is -1 ->
-                [T.Type] isnt Type -> ret JSMN_ERROR_INVAL
+        Token :: Tokens * I ! ret JSMN_ERROR_INVAL
+        [Token.Start] isnt -1 ->
+            [Token.End] is -1 ->
+                [Token.Type] isnt Type -> ret JSMN_ERROR_INVAL
                 -1 =[Parser.Toksuper]
                 Pos :: jsmn_pos Parser =>
-                Pos + 1 =[T.End]
+                Pos + 1 =[Token.End]
                 find.break->
         I - 1 =[Idx]
         find->
@@ -226,9 +226,9 @@ jsmn_close: Parser addr jsmn_parser, Tokens slice jsmntok, Type i32 => i32
     super:
         I :: [Idx]
         I < 0 super.break->
-        T :: Tokens * I ! super.break->
-        [T.Start] isnt -1 ->
-            [T.End] is -1 ->
+        Token :: Tokens * I ! super.break->
+        [Token.Start] isnt -1 ->
+            [Token.End] is -1 ->
                 I =[Parser.Toksuper]
                 super.break->
         I - 1 =[Idx]
@@ -239,21 +239,21 @@ jsmn_close: Parser addr jsmn_parser, Tokens slice jsmntok, Type i32 => i32
 jsmn_comma: Parser addr jsmn_parser, Tokens slice jsmntok =>
     Toksuper :: [Parser.Toksuper]
     Toksuper is -1 -> ret
-    Super :: Tokens * Toksuper ! ret
-    [Super.Type] is JSMN_ARRAY -> ret
-    [Super.Type] is JSMN_OBJECT -> ret
+    Tmp :: Tokens * Toksuper ! ret
+    [Tmp.Type] is JSMN_ARRAY -> ret
+    [Tmp.Type] is JSMN_OBJECT -> ret
 
     [Idx] :: jsmn_last Parser => =[]
     find:
         I :: [Idx]
         I < 0 -> ret
-        T :: Tokens * I ! ret
-        [T.Start] isnt -1 ->
-            [T.End] is -1 ->
-                [T.Type] is JSMN_ARRAY ->
+        Tmp :: Tokens * I ! ret
+        [Tmp.Start] isnt -1 ->
+            [Tmp.End] is -1 ->
+                [Tmp.Type] is JSMN_ARRAY ->
                     I =[Parser.Toksuper]
                     ret
-                [T.Type] is JSMN_OBJECT ->
+                [Tmp.Type] is JSMN_OBJECT ->
                     I =[Parser.Toksuper]
                     ret
         I - 1 =[Idx]
@@ -264,9 +264,9 @@ jsmn_check_unclosed: Parser addr jsmn_parser, Tokens slice jsmntok => i32
     loop:
         I :: [Idx]
         I < 0 loop.break->
-        T :: Tokens * I ! loop.break->
-        [T.Start] isnt -1 ->
-            [T.End] is -1 -> ret JSMN_ERROR_PART
+        Ptr :: Tokens * I ! loop.break->
+        [Ptr.Start] isnt -1 ->
+            [Ptr.End] is -1 -> ret JSMN_ERROR_PART
         I - 1 =[Idx]
         loop->
     loop.break:
