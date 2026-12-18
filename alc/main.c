@@ -2635,11 +2635,13 @@ void parse_block(parser_context *context) {
         parse(context);
 
         if (cur_token->eob == EOB) {
-            if (cur_token->indent == block_indent) {
+            while (arr_u8_len(&context->nreg_mark) > indent / 4u) {
+                end_of_block(context);
+            }
+            if (indent < block_indent) {
                 printd("end of a block ret\n\n");
                 return;
             }
-            end_of_block(context);
         }
 
         if (context->ended) {
