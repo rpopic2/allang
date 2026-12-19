@@ -530,6 +530,15 @@ void check_comptime_fits(const token_t *token, const dtype_t *dtype, i64 value) 
     fprintf(stderr, " (%lld..%lld), but found %lld\n", (long long)min, (long long)max, (long long)value);
 }
 
+reg_t scratch_tmp(const reg_t *dst, const reg_t *type_of) {
+    reg_t tmp = {.reg_type = SCRATCH, .rsize = type_of->rsize, .dtype = type_of->dtype};
+    if (dst->reg_type == SCRATCH)
+        tmp.offset = dst->offset + 1;
+    else if (dst->reg_type == RET)
+        tmp.offset = 1;
+    return tmp;
+}
+
 bool is_cmp_op(const char *op) {
     return op[0] == '<' || op[0] == '>' || streq(op, "is");
 }
@@ -1932,6 +1941,22 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
         check_unassigned(rhs, context);
     }
 
+    const bool is_addsub = op_token.data[0] == '+' || op_token.data[0] == '-';
+    regable *imm = NULL;
+    const reg_t *imm_type = NULL;
+    if (lhs->tag == REG && rhs.tag == VALUE && (is_addsub || is_cmp_op(op_token.data))) {
+        imm = &rhs;
+        imm_type = &lhs->reg;
+    } else if (lhs->tag == VALUE && rhs.tag == REG && is_addsub) {
+        imm = lhs;
+        imm_type = &rhs.reg;
+    }
+    if (imm && !emit_imm_fits(imm->value)) {
+        const reg_t tmp = scratch_tmp(&context->reg, imm_type);
+        emit_mov(tmp, imm->value);
+        *imm = (regable){.tag = REG, .reg = tmp};
+    }
+
     if (op_token.data[0] == '+') {
         if (lhs->tag == VALUE && rhs.tag == VALUE) {
             lhs->value += rhs.value;
@@ -1946,14 +1971,7 @@ bool binary_op(parser_context *restrict context, regable *restrict lhs) {
         if (lhs->tag == VALUE && rhs.tag == VALUE) {
             lhs->value -= rhs.value;
         } else if (lhs->tag == VALUE && rhs.tag == REG) {
-            int tmp_reg_off = context->reg.offset;
-            if (context->reg.reg_type == SCRATCH) {
-                tmp_reg_off += 1;
-            }
-            const reg_t tmp = {
-                .reg_type = SCRATCH, .offset = tmp_reg_off,
-                .rsize = rhs.reg.rsize, .dtype = rhs.reg.dtype,
-            };
+            const reg_t tmp = scratch_tmp(&context->reg, &rhs.reg);
             emit_mov(tmp, lhs->value);
             emit_sub_reg(context->reg, tmp, rhs.reg);
         } else if(lhs->tag == REG && rhs.tag == VALUE) {

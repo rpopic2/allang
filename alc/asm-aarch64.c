@@ -469,6 +469,11 @@ void emit_sub_reg(reg_t dst, reg_t lhs, reg_t rhs) {
     emit_rrr(STR("sub"), dst, tmp, rhs);
 }
 
+bool emit_imm_fits(i64 value) {
+    const u64 mag = value < 0 ? 0 - (u64)value : (u64)value;
+    return mag <= 0xfff || ((mag & 0xfff) == 0 && mag >> 12 <= 0xfff);
+}
+
 void emit_cmp(reg_t lhs, i64 rhs) {
     emit_ri(STR("cmp"), lhs, rhs);
 }

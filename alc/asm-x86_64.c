@@ -197,6 +197,10 @@ void emit_sub_reg(reg_t dst, reg_t lhs, reg_t rhs) {
     emit_rr(STR("sub"), dst, wrhs);
 }
 
+bool emit_imm_fits(i64 value) {
+    return value > INT32_MIN && value <= INT32_MAX;
+}
+
 void emit_cmp(reg_t lhs, i64 rhs) {
     emit_ri(STR("cmp"), lhs, rhs);
 }
