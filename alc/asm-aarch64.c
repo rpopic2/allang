@@ -331,17 +331,11 @@ static void emit_mov_wide(reg_t dst, i64 value) {
 }
 
 void emit_mov(reg_t dst, i64 value) {
-    int regidx = get_regoff(dst);
-    if (dst.dtype.base == type_comptime_int) {
-        if (value <= UINT16_MAX) {
-            buf_snprintf(fn_buf, INSTR("mov %s%d, #%"PRId32), get_wx(dst.rsize), regidx, (i32)value);
-        } else {
-            emit_mov_wide(dst, value);
-        }
+    if (value >= -0x10000 && value <= UINT16_MAX) {
+        buf_snprintf(fn_buf, INSTR("mov %s%d, #%"PRId32), get_wx(dst.rsize), get_regoff(dst), (i32)value);
     } else {
-        emit_ri(STR("mov"), dst, value);
+        emit_mov_wide(dst, value);
     }
-
 }
 
 void put_xt(const type_t *type) {
