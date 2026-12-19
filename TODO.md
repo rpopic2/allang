@@ -15,9 +15,8 @@
 
 # Known gaps
 
-- aarch64 `cmp`, `add`, `sub` and `mov` with an immediate that does not encode are emitted as is
-  (`cmp x19, #0x100000005` does not assemble). `tests/imm64_test.al` hits it; check with
-  `clang --target=arm64-apple-macos -c`.
+- x86_64 `cmp`, `add` and `sub` with an immediate over 32 bits are emitted as is
+  (`cmp rbx, 0x100000000` does not assemble; the binary backend truncates it).
 - A 12-byte struct initializer writes 16 bytes (only padding is overwritten).
 - Chained access like `Toks.1.Size` is not supported.
 - `i32{[X]}` (cast of a load) is not supported.

@@ -150,60 +150,7 @@ void emit_lea_end(void) {
     buf_puts(fn_buf, STR("]\n"));
 }
 
-static const char *reg_base_name(reg_t r) {
-    const size_t off = (size_t)r.offset;
-    switch (r.reg_type) {
-    case SCRATCH:
-        return off < rname_scratch_len ? rname_scratch[off] : NULL;
-    case NREG:
-        return off < rname_callee_len ? rname_callee[off] : NULL;
-    case PARAM:
-        return off < rname_param_len ? rname_param[off] : NULL;
-    case RET:
-        return off < rname_ret_len ? rname_ret[off] : NULL;
-    case FRAME:
-        return "bp";
-    case STACK:
-        return "sp";
-    default:
-        return NULL;
-    }
-}
-
-static bool same_reg(reg_t a, reg_t b) {
-    const char *const an = reg_base_name(a);
-    const char *const bn = reg_base_name(b);
-    return an && bn && strcmp(an, bn) == 0;
-}
-
-static bool fits_imm32(i64 v) {
-    return v >= INT32_MIN && v <= INT32_MAX;
-}
-
-static reg_t imm_tmp(reg_t avoid) {
-    reg_t tmp = {.reg_type = SCRATCH, .offset = avoid.reg_type == SCRATCH ? avoid.offset + 1 : 0, .rsize = 8};
-    if (same_reg(tmp, avoid))
-        tmp.offset += 1;
-    return tmp;
-}
-
-static void mov_imm64(reg_t dst, i64 v) {
-    dst.rsize = v >= 0 && v <= UINT32_MAX ? 4 : 8;
-    emit_mov(dst, v);
-}
-
 void emit_add(reg_t dst, reg_t lhs, i64 rhs) {
-    if (dst.rsize == 8 && !fits_imm32(rhs)) {
-        if (same_reg(dst, lhs)) {
-            const reg_t tmp = imm_tmp(dst);
-            mov_imm64(tmp, rhs);
-            emit_rr(STR("add"), dst, tmp);
-        } else {
-            mov_imm64(dst, rhs);
-            emit_rr(STR("add"), dst, lhs);
-        }
-        return;
-    }
     emit_lea_begin(dst, lhs, STR("+"));
     buf_puti(fn_buf, rhs);
     emit_lea_end();
@@ -225,11 +172,6 @@ void emit_add_reg(reg_t dst, reg_t lhs, reg_t rhs) {
 }
 
 void emit_sub(reg_t dst, reg_t lhs, i64 rhs) {
-    const i64 neg = (i64)(0 - (u64)rhs);
-    if (dst.rsize == 8 && (!fits_imm32(rhs) || !fits_imm32(neg))) {
-        emit_add(dst, lhs, neg);
-        return;
-    }
     emit_lea_begin(dst, lhs, STR("-"));
     buf_puti(fn_buf, rhs);
     emit_lea_end();
@@ -256,12 +198,6 @@ void emit_sub_reg(reg_t dst, reg_t lhs, reg_t rhs) {
 }
 
 void emit_cmp(reg_t lhs, i64 rhs) {
-    if (lhs.rsize == 8 && !fits_imm32(rhs)) {
-        const reg_t tmp = imm_tmp(lhs);
-        mov_imm64(tmp, rhs);
-        emit_rr(STR("cmp"), lhs, tmp);
-        return;
-    }
     emit_ri(STR("cmp"), lhs, rhs);
 }
 
